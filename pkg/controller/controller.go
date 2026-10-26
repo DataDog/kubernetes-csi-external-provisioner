@@ -642,7 +642,8 @@ func (p *csiProvisioner) prepareProvision(ctx context.Context, claim *v1.Persist
 		}
 	}
 
-	if vacName != "" {
+	mutableParameters := annotationMutableParameters(claim.Annotations, p.driverName)
+	if vacName != "" || len(mutableParameters) > 0 {
 		rc.modifyVolume = true
 	}
 
@@ -694,6 +695,7 @@ func (p *csiProvisioner) prepareProvision(ctx context.Context, claim *v1.Persist
 			RequiredBytes: int64(volSizeBytes),
 		},
 	}
+	req.MutableParameters = mutableParameters
 
 	if dataSource != nil && (rc.clone || rc.snapshot) {
 		volumeContentSource, err := p.getVolumeContentSource(ctx, claim, sc, dataSource)
@@ -978,6 +980,8 @@ func (p *csiProvisioner) Provision(ctx context.Context, options controller.Provi
 			},
 		},
 	}
+
+	copyDriverAnnotations(&pv.ObjectMeta, options.PVC.Annotations, p.driverName)
 
 	// Set annDeletionSecretRefName and namespace in PV object.
 	if result.provDeletionSecrets != nil {
